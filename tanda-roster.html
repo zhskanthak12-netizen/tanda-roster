@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tanda → Calendar</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --border: #2a2d3a;
+    --accent: #6366f1;
+    --accent-glow: rgba(99,102,241,0.15);
+    --green: #10b981;
+    --red: #ef4444;
+    --text: #f1f5f9;
+    --muted: #64748b;
+    --card-bg: #1e2130;
+  }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px 48px;
+  }
+
+  header {
+    width: 100%;
+    max-width: 480px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 32px;
+    padding-top: 8px;
+  }
+
+  .logo-dot {
+    width: 28px; height: 28px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+  }
+
+  header h1 {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: -0.3px;
+  }
+
+  header span {
+    color: var(--muted);
+    font-size: 17px;
+  }
+
+  .card {
+    width: 100%;
+    max-width: 480px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 16px;
+  }
+
+  .section-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  /* Auth */
+  .auth-btn {
+    width: 100%;
+    padding: 14px;
+    background: var(--accent);
+    border: none;
+    border-radius: 12px;
+    color: white;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+    transition: opacity 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .auth-btn:hover { opacity: 0.88; }
+  .auth-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .auth-note {
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+    margin-top: 12px;
+    line-height: 1.5;
+  }
+
+  /* Status pill */
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+    margin-bottom: 16px;
+  }
+  .status-pill.connected { background: rgba(16,185,129,0.12); color: var(--green); }
+  .status-pill.disconnected { background: rgba(100,116,139,0.12); color: var(--muted); }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; }
+  .status-pill.connected .status-dot { background: var(--green); }
+  .status-pill.disconnected .status-dot { background: var(--muted); }
+
+  /* Roster info */
+  .roster-meta {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+  .roster-week {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .roster-hrs {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* Shift list */
+  .shift-list { display: flex; flex-direction: column; gap: 8px; }
+
+  .shift-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    background: var(--card-bg);
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+
+  .shift-color {
+    width: 4px;
+    height: 36px;
+    border-radius: 4px;
+    flex-shrink: 0;
+  }
+
+  .shift-info { flex: 1; }
+  .shift-day { font-size: 12px; font-weight: 600; color: var(--muted); }
+  .shift-time { font-size: 14px; font-weight: 600; color: var(--text); margin-top: 1px; }
+  .shift-location { font-size: 12px; color: var(--muted); margin-top: 1px; }
+
+  .shift-hrs {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent);
+    background: var(--accent-glow);
+    padding: 3px 8px;
+    border-radius: 6px;
+  }
+
+  /* Add to calendar button */
+  .add-btn {
+    width: 100%;
+    padding: 16px;
+    background: var(--green);
+    border: none;
+    border-radius: 12px;
+    color: white;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+    transition: opacity 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    letter-spacing: -0.2px;
+  }
+  .add-btn:hover { opacity: 0.88; }
+  .add-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* Loading */
+  .loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 24px 0;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .spinner {
+    width: 24px; height: 24px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Error / success */
+  .message {
+    padding: 12px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.5;
+    margin-top: 12px;
+  }
+  .message.error { background: rgba(239,68,68,0.1); color: #fca5a5; border: 1px solid rgba(239,68,68,0.2); }
+  .message.success { background: rgba(16,185,129,0.1); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.2); }
+
+  /* Divider */
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 20px 0;
+  }
+
+  .signout-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 12px;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+    padding: 4px 0;
+    text-decoration: underline;
+  }
+  .signout-btn:hover { color: var(--text); }
+
+  /* Hidden */
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-dot">📅</div>
+  <h1>Tanda <span>→</span> Calendar</h1>
+</header>
+
+<!-- STEP 1: Auth -->
+<div class="card" id="authCard">
+  <div class="section-label">Gmail 연결</div>
+  <button class="auth-btn" id="signInBtn" onclick="handleSignIn()">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="white"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+    Google 계정으로 로그인
+  </button>
+  <p class="auth-note">Gmail에서 Tanda 로스터 메일을 읽기 위해 Google 로그인이 필요해요.<br>읽기 권한만 사용하며 다른 메일은 접근하지 않아요.</p>
+</div>
+
+<!-- STEP 2: Main App -->
+<div class="card hidden" id="mainCard">
+  <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">
+    <span class="status-pill connected" id="statusPill">
+      <span class="status-dot"></span>
+      Gmail 연결됨
+    </span>
+    <button class="signout-btn" onclick="handleSignOut()">로그아웃</button>
+  </div>
+
+  <!-- Loading state -->
+  <div class="loading" id="loadingState">
+    <div class="spinner"></div>
+    최신 로스터 불러오는 중...
+  </div>
+
+  <!-- Roster display -->
+  <div class="hidden" id="rosterState">
+    <div class="section-label">이번 주 로스터</div>
+    <div class="roster-meta">
+      <div class="roster-week" id="rosterWeek">—</div>
+      <div class="roster-hrs" id="rosterHrs"></div>
+    </div>
+    <div class="shift-list" id="shiftList"></div>
+    <div class="divider"></div>
+    <button class="add-btn" id="addBtn" onclick="addToCalendar()">
+      📲 캘린더에 추가
+    </button>
+    <div id="addMessage"></div>
+  </div>
+
+  <!-- Error state -->
+  <div class="hidden" id="errorState">
+    <div class="message error" id="errorMsg"></div>
+    <button class="auth-btn" style="margin-top:12px;" onclick="fetchRoster()">다시 시도</button>
+  </div>
+</div>
+
+<script>
+  // ─── CONFIG ───────────────────────────────────────────────
+  const CLIENT_ID = 'YOUR_GOOGLE_CLIENT_ID'; // ← 여기에 Client ID 입력
+  const SCOPES = 'https://www.googleapis.com/auth/gmail.readonly';
+
+  let tokenClient;
+  let accessToken = null;
+  let icsContent = null;
+
+  // ─── GOOGLE IDENTITY SERVICES ─────────────────────────────
+  window.onload = () => {
+    const saved = sessionStorage.getItem('tanda_token');
+    if (saved) {
+      accessToken = saved;
+      showMainCard();
+      fetchRoster();
+    }
+
+    google.accounts.id.initialize({ client_id: CLIENT_ID });
+
+    tokenClient = google.accounts.oauth2.initTokenClient({
+      client_id: CLIENT_ID,
+      scope: SCOPES,
+      callback: (resp) => {
+        if (resp.error) { alert('로그인 실패: ' + resp.error); return; }
+        accessToken = resp.access_token;
+        sessionStorage.setItem('tanda_token', accessToken);
+        showMainCard();
+        fetchRoster();
+      }
+    });
+  };
+
+  function handleSignIn() {
+    tokenClient.requestAccessToken({ prompt: 'consent' });
+  }
+
+  function handleSignOut() {
+    google.accounts.oauth2.revoke(accessToken, () => {});
+    accessToken = null;
+    sessionStorage.removeItem('tanda_token');
+    icsContent = null;
+    document.getElementById('authCard').classList.remove('hidden');
+    document.getElementById('mainCard').classList.add('hidden');
+  }
+
+  function showMainCard() {
+    document.getElementById('authCard').classList.add('hidden');
+    document.getElementById('mainCard').classList.remove('hidden');
+  }
+
+  // ─── FETCH ROSTER FROM GMAIL ──────────────────────────────
+  async function fetchRoster() {
+    setState('loading');
+
+    try {
+      // 1. Search for latest Tanda roster email
+      const searchRes = await gmailFetch(
+        `https://www.googleapis.com/gmail/v1/users/me/messages?q=from:noreply@tanda.co+subject:roster+has:attachment&maxResults=1`
+      );
+      const data = await searchRes.json();
+
+      if (!data.messages || data.messages.length === 0) {
+        throw new Error('Tanda 로스터 메일을 찾을 수 없어요.\nnoreply@tanda.co에서 온 메일이 있는지 확인해주세요.');
+      }
+
+      const msgId = data.messages[0].id;
+
+      // 2. Get message details
+      const msgRes = await gmailFetch(
+        `https://www.googleapis.com/gmail/v1/users/me/messages/${msgId}?format=full`
+      );
+      const msg = await msgRes.json();
+
+      // 3. Extract subject for week info
+      const subject = msg.payload.headers.find(h => h.name === 'Subject')?.value || '';
+
+      // 4. Find .ics attachment
+      const parts = flattenParts(msg.payload);
+      const icsPart = parts.find(p =>
+        p.mimeType === 'text/calendar' ||
+        (p.filename && p.filename.endsWith('.ics'))
+      );
+
+      if (!icsPart) throw new Error('로스터 파일(.ics)을 찾을 수 없어요.');
+
+      // 5. Download attachment
+      const attRes = await gmailFetch(
+        `https://www.googleapis.com/gmail/v1/users/me/messages/${msgId}/attachments/${icsPart.body.attachmentId}`
+      );
+      const attData = await attRes.json();
+
+      // Decode base64url
+      const base64 = attData.data.replace(/-/g, '+').replace(/_/g, '/');
+      icsContent = atob(base64);
+
+      // 6. Parse and display
+      const shifts = parseICS(icsContent);
+      displayRoster(subject, shifts);
+      setState('roster');
+
+    } catch (err) {
+      document.getElementById('errorMsg').textContent = err.message;
+      setState('error');
+    }
+  }
+
+  function gmailFetch(url) {
+    return fetch(url, {
+      headers: { Authorization: `Bearer ${accessToken}` }
+    });
+  }
+
+  function flattenParts(payload, out = []) {
+    if (payload.body?.attachmentId) out.push(payload);
+    if (payload.parts) payload.parts.forEach(p => flattenParts(p, out));
+    return out;
+  }
+
+  // ─── PARSE ICS ────────────────────────────────────────────
+  function parseICS(ics) {
+    const events = [];
+    const blocks = ics.split('BEGIN:VEVENT');
+    for (let i = 1; i < blocks.length; i++) {
+      const block = blocks[i];
+      const get = (key) => {
+        const match = block.match(new RegExp(`${key}[^:]*:([^\r\n]+)`));
+        return match ? match[1].trim() : '';
+      };
+      const dtstart = get('DTSTART');
+      const dtend = get('DTEND');
+      const summary = get('SUMMARY');
+      const location = get('LOCATION');
+      if (dtstart) {
+        events.push({ dtstart, dtend, summary, location });
+      }
+    }
+    return events.sort((a, b) => a.dtstart.localeCompare(b.dtstart));
+  }
+
+  // ─── DISPLAY ──────────────────────────────────────────────
+  const COLORS = ['#6366f1','#10b981','#f59e0b','#ef4444','#8b5cf6','#0ea5e9','#f97316'];
+  const DAYS_KO = ['일','월','화','수','목','금','토'];
+
+  function parseDate(dt) {
+    // YYYYMMDDTHHMMSS or YYYYMMDDTHHMMSSZ
+    const y = dt.slice(0,4), mo = dt.slice(4,6), d = dt.slice(6,8);
+    const h = dt.slice(9,11), mi = dt.slice(11,13);
+    return new Date(`${y}-${mo}-${d}T${h}:${mi}:00+10:00`); // AEST
+  }
+
+  function fmtTime(d) {
+    let h = d.getHours(), m = d.getMinutes();
+    const ampm = h >= 12 ? 'pm' : 'am';
+    h = h % 12 || 12;
+    return m === 0 ? `${h}${ampm}` : `${h}:${String(m).padStart(2,'0')}${ampm}`;
+  }
+
+  function displayRoster(subject, shifts) {
+    // Week label from subject e.g. "New Roster: 15th Jun (46.5 hours over 5 Shifts)"
+    const weekMatch = subject.match(/(\d+\w* \w+)/);
+    const hrsMatch = subject.match(/([\d.]+) hours/);
+    const weekLabel = weekMatch ? `Mon ${weekMatch[1]}` : '이번 주';
+    const hrsLabel = hrsMatch ? `${hrsMatch[1]}hrs · ${shifts.length}shifts` : '';
+
+    document.getElementById('rosterWeek').textContent = weekLabel;
+    document.getElementById('rosterHrs').textContent = hrsLabel;
+
+    const list = document.getElementById('shiftList');
+    list.innerHTML = '';
+
+    shifts.forEach((s, i) => {
+      const start = parseDate(s.dtstart);
+      const end = parseDate(s.dtend);
+      const diffMs = end - start;
+      const diffHrs = (diffMs / 3600000).toFixed(1);
+      const dayStr = `${DAYS_KO[start.getDay()]} ${start.getDate()}일`;
+      const timeStr = `${fmtTime(start)} – ${fmtTime(end)}`;
+      const loc = s.location || s.summary || '';
+
+      const color = COLORS[i % COLORS.length];
+
+      const el = document.createElement('div');
+      el.className = 'shift-item';
+      el.innerHTML = `
+        <div class="shift-color" style="background:${color}"></div>
+        <div class="shift-info">
+          <div class="shift-day">${dayStr}</div>
+          <div class="shift-time">${timeStr}</div>
+          ${loc ? `<div class="shift-location">${loc}</div>` : ''}
+        </div>
+        <div class="shift-hrs">${diffHrs}h</div>
+      `;
+      list.appendChild(el);
+    });
+  }
+
+  // ─── ADD TO CALENDAR ──────────────────────────────────────
+  function addToCalendar() {
+    if (!icsContent) return;
+
+    try {
+      const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+
+      // On iOS, this triggers the native "Add to Calendar" prompt
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'roster.ics';
+      a.click();
+
+      setTimeout(() => URL.revokeObjectURL(url), 3000);
+
+      const msg = document.getElementById('addMessage');
+      msg.innerHTML = '<div class="message success">📲 캘린더 앱이 열리면 "모두 추가"를 탭해주세요!</div>';
+    } catch (e) {
+      const msg = document.getElementById('addMessage');
+      msg.innerHTML = `<div class="message error">오류: ${e.message}</div>`;
+    }
+  }
+
+  // ─── UI STATE ─────────────────────────────────────────────
+  function setState(state) {
+    document.getElementById('loadingState').classList.toggle('hidden', state !== 'loading');
+    document.getElementById('rosterState').classList.toggle('hidden', state !== 'roster');
+    document.getElementById('errorState').classList.toggle('hidden', state !== 'error');
+  }
+</script>
+
+<!-- Google Identity Services -->
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+
+</body>
+</html>
